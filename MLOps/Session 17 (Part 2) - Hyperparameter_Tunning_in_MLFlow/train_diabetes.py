@@ -29,9 +29,15 @@ grid_search = GridSearchCV(estimator=rf,param_grid=param_grid,cv=5,n_jobs =- 1,v
 
 mlflow.set_experiment('diabetes-rf-hp')
 
-with mlflow.start_run():
+with mlflow.start_run(run_name='grid_search') as parent_run:
 
     grid_search.fit(X_train,y_train)
+
+    # log all the parameters as a inner child run of the parent run
+    for i in range(len(grid_search.cv_results_['params'])):
+        with mlflow.start_run(run_name=f"run_{i}", nested=True) as child_run:
+            mlflow.log_params(grid_search.cv_results_['params'][i])
+            mlflow.log_metric('accuracy', grid_search.cv_results_['mean_test_score'][i])
 
     #Displaying the best parameters and best scores
 
